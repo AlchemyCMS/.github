@@ -9,3 +9,11 @@ updates:
       all-actions:
         patterns:
           - "*"
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      all-npm:
+        patterns:
+          - "*"

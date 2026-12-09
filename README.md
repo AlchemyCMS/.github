@@ -164,7 +164,7 @@ These are standard across all AlchemyCMS gems.
 - Calculates next version based on bump type and current version
 - Strips pre-release suffixes (.dev, .alpha, etc.) when using "release" bump
 - Creates release branch `release/vX.Y.Z`
-- Generates changelog from GitHub release notes API
+- Generates changelog from GitHub release notes API, adding fixes merged from security advisory private forks (which have no pull request) to the "Security" section, linked to the advisory when a fix commit mentions its GHSA id
 - Updates version file and prepends to CHANGELOG.md
 - Creates PR (with `skip-changelog` label) targeting the branch it was triggered from (`main` or `*-stable`)
 
@@ -172,7 +172,7 @@ These are standard across all AlchemyCMS gems.
 - Triggers when a `release/v*` PR is merged to `main` or `*-stable` branches
 - Sets up Ruby and installs dependencies
 - Publishes gem to RubyGems using trusted publishing
-- Creates GitHub release with auto-generated notes
+- Creates GitHub release with the same generated notes, including security advisory fixes
 
 **post-release.yml**
 - Triggers after successful release

@@ -1,0 +1,47 @@
+name: Generate Release Notes
+description: >
+  Generate release notes with GitHub's release notes API and add the fixes
+  merged from security advisory private forks to the "Security" section.
+  The API only lists pull requests, and these merges have none.
+  Requires a checkout with full history and tags.
+
+inputs:
+  tag:
+    description: 'The tag of the release (e.g., v8.2.0)'
+    required: true
+  previous-tag:
+    description: 'The tag to compare against (empty if none)'
+    required: false
+    default: ''
+  path:
+    description: 'File to write the release notes to'
+    required: true
+  github-token:
+    description: 'GitHub token for API access'
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Generate release notes
+      uses: actions/github-script@v9
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        TAG: ${{ inputs.tag }}
+        PREVIOUS_TAG: ${{ inputs.previous-tag }}
+        NOTES_PATH: ${{ inputs.path }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const { writeFileSync } = require('fs');
+          const { generateReleaseNotes } = require(`${process.env.ACTION_PATH}/generate-release-notes.js`);
+
+          const body = await generateReleaseNotes({
+            github,
+            context,
+            tag: process.env.TAG,
+            previousTag: process.env.PREVIOUS_TAG,
+            serverUrl: process.env.GITHUB_SERVER_URL
+          });
+
+          writeFileSync(process.env.NOTES_PATH, body);
