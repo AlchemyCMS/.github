@@ -1,0 +1,30 @@
+name: Latest Release
+description: >
+  Read the version of the latest release from the most recent tag reachable
+  from the checked out commit. Requires a checkout with full history and tags.
+
+outputs:
+  version:
+    description: 'The latest released version, without the "v" prefix (e.g., 8.2.0)'
+    value: ${{ steps.latest.outputs.version }}
+  minor-or-major:
+    description: '"true" for minor and major releases, "false" for patch releases'
+    value: ${{ steps.latest.outputs.minor-or-major }}
+
+runs:
+  using: composite
+  steps:
+    - name: Get latest release version
+      id: latest
+      uses: actions/github-script@v9
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      with:
+        script: |
+          const { latestReleaseVersion, isMinorOrMajor } = require(`${process.env.ACTION_PATH}/latest-release.js`);
+
+          const version = latestReleaseVersion();
+          const minorOrMajor = isMinorOrMajor(version);
+          console.log(`Latest release: ${version} (${minorOrMajor ? 'minor or major' : 'patch'})`);
+          core.setOutput('version', version);
+          core.setOutput('minor-or-major', String(minorOrMajor));

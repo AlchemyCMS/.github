@@ -69,22 +69,10 @@ jobs:
 
       - name: Calculate next dev version
         id: version
-        run: |
-          # Read current version
-          CURRENT=$(grep VERSION "${{ inputs.version_file_path }}" | sed 's/.*"\(.*\)".*/\1/')
-          echo "Current version: $CURRENT"
-
-          # Strip any pre-release suffix to get base version
-          BASE_VERSION=$(echo "$CURRENT" | sed 's/\.[a-zA-Z][a-zA-Z0-9]*$//')
-          echo "Base version: $BASE_VERSION"
-
-          # Split into major.minor.patch and bump minor
-          IFS='.' read -r MAJOR MINOR _ <<< "$BASE_VERSION"
-          MINOR=$((MINOR + 1))
-          NEW_VERSION="$MAJOR.$MINOR.0.dev"
-
-          echo "New dev version: $NEW_VERSION"
-          echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+        uses: AlchemyCMS/.github/actions/next-version@main
+        with:
+          version-file-path: ${{ inputs.version_file_path }}
+          bump: dev
 
       - name: Configure git
         run: |
@@ -132,9 +120,7 @@ jobs:
 
       - name: Get latest release version
         id: version
-        run: |
-          VERSION=$(git describe --tags --abbrev=0 | sed 's/^v//')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+        uses: AlchemyCMS/.github/actions/latest-release@main
 
       - name: Post to Slack
         if: ${{ env.SLACK_WEBHOOK_URL != '' }}
@@ -202,26 +188,10 @@ jobs:
 
       - name: Get latest release version
         id: version
-        run: |
-          VERSION=$(git describe --tags --abbrev=0 | sed 's/^v//')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-
-      - name: Check release is minor or major
-        id: check
-        run: |
-          # RubyFlow announcements are reserved for minor and major releases.
-          # The release flow always produces clean X.Y.Z tags, so a zero patch
-          # component means this is a minor or major release.
-          PATCH=$(echo "${{ steps.version.outputs.version }}" | cut -d. -f3)
-          if [ "$PATCH" = "0" ]; then
-            echo "eligible=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "eligible=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping RubyFlow draft for patch release ${{ steps.version.outputs.version }}"
-          fi
+        uses: AlchemyCMS/.github/actions/latest-release@main
 
       - name: Open RubyFlow draft issue
-        if: ${{ steps.check.outputs.eligible == 'true' }}
+        if: ${{ steps.version.outputs.minor-or-major == 'true' }}
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
           GEM_NAME: ${{ inputs.gem_name || github.event.repository.name }}
