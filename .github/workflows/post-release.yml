@@ -75,9 +75,14 @@ jobs:
           bump: dev
 
       - name: Configure git
+        env:
+          GH_TOKEN: ${{ steps.generate-token.outputs.token }}
+          BOT_NAME: ${{ steps.generate-token.outputs.app-slug }}[bot]
         run: |
-          git config user.name "alchemycms-bot"
-          git config user.email "alchemycms-bot@users.noreply.github.com"
+          # GitHub only links a commit to the bot account if the email contains its user id.
+          BOT_USER_ID=$(gh api "/users/$BOT_NAME" --jq .id)
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_USER_ID+$BOT_NAME@users.noreply.github.com"
 
       - name: Bump to dev version
         run: |
