@@ -1,0 +1,41 @@
+name: Next Version
+description: >
+  Calculate the next version of a gem from the VERSION constant in its
+  version file.
+
+inputs:
+  version-file-path:
+    description: 'Path to the version file (e.g., lib/alchemy/solidus/version.rb)'
+    required: true
+  bump:
+    description: >
+      "release" strips the pre-release suffix (8.0.0.dev → 8.0.0), "patch",
+      "minor" and "major" bump that part, "dev" starts the next minor
+      development version (8.0.0 → 8.1.0.dev)
+    required: true
+
+outputs:
+  version:
+    description: 'The next version'
+    value: ${{ steps.next.outputs.result }}
+
+runs:
+  using: composite
+  steps:
+    - name: Calculate next version
+      id: next
+      uses: actions/github-script@v9
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        VERSION_FILE_PATH: ${{ inputs.version-file-path }}
+        BUMP: ${{ inputs.bump }}
+      with:
+        result-encoding: string
+        script: |
+          const { readVersion, nextVersion } = require(`${process.env.ACTION_PATH}/next-version.js`);
+
+          const current = readVersion(process.env.VERSION_FILE_PATH);
+          const version = nextVersion(current, process.env.BUMP);
+          console.log(`Current version: ${current}`);
+          console.log(`Next version: ${version}`);
+          return version;
