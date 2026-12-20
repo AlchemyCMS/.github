@@ -36,6 +36,9 @@ on:
       slack_webhook_url:
         description: 'Slack incoming webhook URL for release announcements'
         required: false
+      chatto_webhook_url:
+        description: 'Chatto incoming webhook URL (created on a bot account) for release announcements'
+        required: false
       mastodon_access_token:
         description: 'Mastodon bot access token'
         required: false
@@ -112,6 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SLACK_WEBHOOK_URL: ${{ secrets.slack_webhook_url }}
+      CHATTO_WEBHOOK_URL: ${{ secrets.chatto_webhook_url }}
       MASTODON_ACCESS_TOKEN: ${{ secrets.mastodon_access_token }}
       MASTODON_INSTANCE: ${{ secrets.mastodon_instance }}
       BLUESKY_IDENTIFIER: ${{ secrets.bluesky_identifier }}
@@ -145,6 +149,29 @@ jobs:
                 }
               ]
             }
+
+      # Chatto incoming webhooks belong to a bot account and post into the room
+      # selected on the webhook. The bot must have joined that room and have the
+      # `message.post` permission there.
+      # Webhooks have no idempotency key, so we deliberately don't retry.
+      - name: Post to Chatto
+        if: ${{ env.CHATTO_WEBHOOK_URL != '' }}
+        env:
+          GEM_NAME: ${{ inputs.gem_name || github.event.repository.name }}
+          VERSION: ${{ steps.version.outputs.version }}
+          RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ steps.version.outputs.version }}
+        run: |
+          PAYLOAD=$(jq -n \
+            --arg text ":tada: **$GEM_NAME v$VERSION** has been released!
+
+          [View release notes]($RELEASE_URL)" \
+            '{text: $text}')
+
+          curl --silent --show-error --fail-with-body \
+            -X POST \
+            -H "Content-Type: application/json" \
+            --data "$PAYLOAD" \
+            "$CHATTO_WEBHOOK_URL"
 
       - name: Post to Mastodon
         if: ${{ env.MASTODON_ACCESS_TOKEN != '' && env.MASTODON_INSTANCE != '' }}
