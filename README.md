@@ -14,7 +14,7 @@ The release process is fully automated with three workflows:
 
 - Supports both `main` and `*-stable` branch releases
 - Automatic changelog generation from GitHub release notes
-- Post-release announcements to Slack, Mastodon, and Bluesky
+- Post-release announcements to Slack, Chatto, Mastodon, and Bluesky
 - Opt-in RubyFlow announcement issues for minor and major releases
 - Changelog sync to `main` branch after stable releases (for Dependabot visibility)
 
@@ -95,6 +95,8 @@ jobs:
       app_id: ${{ vars.ALCHEMY_BOT_APP_ID }}
       app_private_key: ${{ secrets.ALCHEMY_BOT_APP_PRIVATE_KEY }}
       slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+      chatto_webhook_url: ${{ secrets.CHATTO_WEBHOOK_URL }}
+      chatto_room_id: ${{ secrets.CHATTO_ROOM_ID }}
       mastodon_access_token: ${{ secrets.MASTODON_ACCESS_TOKEN }}
       mastodon_instance: ${{ secrets.MASTODON_INSTANCE }}
       bluesky_identifier: ${{ secrets.BLUESKY_IDENTIFIER }}
@@ -178,7 +180,7 @@ These are standard across all AlchemyCMS gems.
 - Triggers after successful release
 - **Version bump (main only):** Creates a PR to bump to next minor dev version (e.g., `1.2.0` → `1.3.0.dev`)
 - **Changelog sync (stable only):** Creates a PR to copy the changelog entry to `main` branch (for Dependabot visibility)
-- **Announcements:** Posts release notifications to Slack, Mastodon, and Bluesky (if secrets are configured)
+- **Announcements:** Posts release notifications to Slack, Chatto, Mastodon, and Bluesky (if secrets are configured)
 - **RubyFlow (opt-in):** For minor and major releases, opens a tracking issue with a ready-to-paste draft for manual posting to RubyFlow (when `announce_to_rubyflow: true`)
 
 All PRs created by these workflows are labeled with `skip-changelog` to exclude them from future release notes.
@@ -190,12 +192,33 @@ The post-release workflow can announce releases to multiple platforms. Configure
 | Secret | Description |
 |--------|-------------|
 | `SLACK_WEBHOOK_URL` | Slack incoming webhook URL (via Slack App) |
+| `CHATTO_WEBHOOK_URL` | Chatto incoming webhook URL of the release bot (see below) |
+| `CHATTO_ROOM_ID` | Chatto room ID of the announcements channel (optional if the webhook has a default destination room) |
 | `MASTODON_ACCESS_TOKEN` | Mastodon bot access token with `write:statuses` scope |
 | `MASTODON_INSTANCE` | Mastodon instance URL (e.g., `https://ruby.social`) |
 | `BLUESKY_IDENTIFIER` | Bluesky handle, DID, or custom domain |
 | `BLUESKY_PASSWORD` | Bluesky app password (not main password) |
 
 All announcement secrets are optional. Announcements are skipped for platforms without configured secrets.
+
+### Chatto
+
+Releases are posted to [Chatto](https://chatto.run) through an incoming webhook
+that belongs to a bot account. To set it up:
+
+1. In **Server Admin → Bots**, create a bot (e.g. `alchemy-releases`, display
+   name "AlchemyCMS Releases").
+2. On the bot's **Permissions** page, enable `room.join` for the announcements
+   channel (the **Joined** row) and `message.post` for that room.
+3. On the bot's **Integrations** page, select **Create Webhook**, optionally pick
+   the announcements channel as destination, and copy the full URL (it is only
+   shown once).
+4. Store the URL as the org secret `CHATTO_WEBHOOK_URL`. Store the channel's
+   room ID (not its name) as `CHATTO_ROOM_ID`.
+
+The webhook URL contains a credential, so treat it like a password.
+Chatto webhooks have no idempotency key, so the workflow does not retry failed
+posts to avoid duplicate announcements.
 
 ### RubyFlow (opt-in)
 
