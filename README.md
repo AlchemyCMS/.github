@@ -96,7 +96,6 @@ jobs:
       app_private_key: ${{ secrets.ALCHEMY_BOT_APP_PRIVATE_KEY }}
       slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
       chatto_webhook_url: ${{ secrets.CHATTO_WEBHOOK_URL }}
-      chatto_room_id: ${{ secrets.CHATTO_ROOM_ID }}
       mastodon_access_token: ${{ secrets.MASTODON_ACCESS_TOKEN }}
       mastodon_instance: ${{ secrets.MASTODON_INSTANCE }}
       bluesky_identifier: ${{ secrets.BLUESKY_IDENTIFIER }}
@@ -193,7 +192,6 @@ The post-release workflow can announce releases to multiple platforms. Configure
 |--------|-------------|
 | `SLACK_WEBHOOK_URL` | Slack incoming webhook URL (via Slack App) |
 | `CHATTO_WEBHOOK_URL` | Chatto incoming webhook URL of the release bot (see below) |
-| `CHATTO_ROOM_ID` | Chatto room ID of the announcements channel (optional if the webhook has a default destination room) |
 | `MASTODON_ACCESS_TOKEN` | Mastodon bot access token with `write:statuses` scope |
 | `MASTODON_INSTANCE` | Mastodon instance URL (e.g., `https://ruby.social`) |
 | `BLUESKY_IDENTIFIER` | Bluesky handle, DID, or custom domain |
@@ -210,11 +208,10 @@ that belongs to a bot account. To set it up:
    name "AlchemyCMS Releases").
 2. On the bot's **Permissions** page, enable `room.join` for the announcements
    channel (the **Joined** row) and `message.post` for that room.
-3. On the bot's **Integrations** page, select **Create Webhook**, optionally pick
-   the announcements channel as destination, and copy the full URL (it is only
+3. On the bot's **Integrations** page, select **Create Webhook**, pick the
+   announcements channel as destination, and copy the full URL (it is only
    shown once).
-4. Store the URL as the org secret `CHATTO_WEBHOOK_URL`. Store the channel's
-   room ID (not its name) as `CHATTO_ROOM_ID`.
+4. Store the URL as the org secret `CHATTO_WEBHOOK_URL`.
 
 The webhook URL contains a credential, so treat it like a password.
 Chatto webhooks have no idempotency key, so the workflow does not retry failed
